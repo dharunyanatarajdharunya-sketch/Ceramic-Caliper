@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ceramic Caliper 2D Game</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      touch-action: none;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 6px; color: #38bdf8; text-align: center; }
+    .subtitle { font-size: 0.9rem; color: #94a3b8; margin-bottom: 14px; text-align: center; }
+    .hud {
+      display: flex;
+      gap: 20px;
+      background: #1e293b;
+      padding: 10px 20px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      border: 1px solid #334155;
+      font-weight: bold;
+    }
+    .hud span { color: #38bdf8; }
+    canvas {
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      cursor: ew-resize;
+    }
+    .controls {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 500px;
+    }
+    .slider-box {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="range"] { flex: 1; accent-color: #38bdf8; height: 8px; }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+    }
+    input[type="number"] {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 1rem;
+      width: 150px;
+      text-align: center;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover { background: #7dd3fc; }
+    button.next-btn { background: #22c55e; color: #052e16; display: none; }
+    .feedback {
+      min-height: 24px;
+      font-size: 1rem;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Ceramic Caliper 2D</h1>
+  <p class="subtitle">Caliper-ஐ நகர்த்தி Ceramic பொருளின் சரியான அளவை (mm) கண்டறியவும்</p>
+
+  <div class="hud">
+    <div>Score: <span id="score">0</span></div>
+    <div>Round: <span id="round">1</span></div>
+  </div>
+
+  <canvas id="gameCanvas" width="720" height="360"></canvas>
+
+  <div class="controls">
+    <div class="slider-box">
+      <span>0 mm</span>
+      <input type="range" id="jawSlider" min="0" max="100" step="0.5" value="65" />
+      <span>100 mm</span>
+    </div>
+
+    <div class="input-row">
+      <input type="number" id="guessInput" step="0.5" placeholder="அளவு (mm)" />
+      <button id="checkBtn">Check</button>
+      <button id="nextBtn" class="next-btn">Next Item ➔</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const slider = document.getElementById('jawSlider');
+    const guessInput = document.getElementById('guessInput');
+    const checkBtn = document.getElementById('checkBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const feedback = document.getElementById('feedback');
+    const scoreEl = document.getElementById('score');
+    const roundEl = document.getElementById('round');
+
+    let score = 0;
+    let round = 1;
+    let jawPosMm = 65;
+    let targetSizeMm = 42.5;
+    let currentShape = 'vase';
+    let isDragging = false;
+    let roundSolved = false;
+
+    const shapes = [
+      { type: 'vase', name: 'Ceramic Vase', color: '#e2e8f0', accent: '#38bdf8' },
+      { type: 'bearing', name: 'Ceramic Bearing', color: '#f8fafc', accent: '#f59e0b' },
+      { type: 'tile', name: 'Ceramic Block', color: '#cbd5e1', accent: '#10b981' },
+      { type: 'cup', name: 'Ceramic Cup', color: '#f1f5f9', accent: '#ec4899' }
+    ];
+
+    const startX = 140;
+    const scalePxPerMm = 4.5;
+
+    function newRound() {
+      roundSolved = false;
+      targetSizeMm = Math.floor(Math.random() * 75 + 15) + (Math.random() < 0.5 ? 0 : 0.5);
+      currentShape = shapes[Math.floor(Math.random() * shapes.length)];
+      jawPosMm = Math.min(100, targetSizeMm + 25);
+      slider.value = jawPosMm;
+      guessInput.value = '';
+      feedback.textContent = `பொருள்: ${currentShape.name} - தாடையை (Jaw) பொருள் வரை நகர்த்தவும்!`;
+      feedback.style.color = '#94a3b8';
+      checkBtn.style.display = 'inline-block';
+      nextBtn.style.display = 'none';
+      draw();
+    }
+
+    function drawCeramicObject(x, y, widthPx) {
+      ctx.save();
+      ctx.fillStyle = currentShape.color;
+      ctx.strokeStyle = currentShape.accent;
+      ctx.lineWidth = 3;
+
+      const height = 95;
+      if (currentShape.type === 'bearing') {
+        const radius = widthPx / 2;
+        ctx.beginPath();
+        ctx.arc(x + radius, y + height / 2, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x + radius, y + height / 2, radius * 0.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.stroke();
+      } else if (currentShape.type === 'vase') {
+        ctx.beginPath();
+        ctx.moveTo(x + widthPx * 0.2, y);
+        ctx.lineTo(x + widthPx * 0.8, y);
+        ctx.quadraticCurveTo(x + widthPx * 1.15, y + height * 0.5, x + widthPx * 0.75, y + height);
+        ctx.lineTo(x + widthPx * 0.25, y + height);
+        ctx.quadraticCurveTo(x - widthPx * 0.15, y + height * 0.5, x + widthPx * 0.2, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.roundRect(x, y, widthPx, height, 10);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const beamY = 110;
+      const beamHeight = 46;
+      const jawX = startX + jawPosMm * scalePxPerMm;
+      const objWidthPx = targetSizeMm * scalePxPerMm;
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`Object: ${currentShape.name}`, 24, 34);
+
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(startX - 24, beamY, 530, beamHeight);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(startX - 24, beamY, 530, beamHeight);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(startX - 24, beamY);
+      ctx.lineTo(startX, beamY);
+      ctx.lineTo(startX, beamY + 180);
+      ctx.lineTo(startX - 18, beamY + 150);
+      ctx.lineTo(startX - 24, beamY + 150);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '11px monospace';
+      for (let mm = 0; mm <= 100; mm++) {
+        const tx = startX + mm * scalePxPerMm;
+        const tickH = mm % 10 === 0 ? 18 : (mm % 5 === 0 ? 12 : 7);
+        ctx.beginPath();
+        ctx.moveTo(tx, beamY + beamHeight);
+        ctx.lineTo(tx, beamY + beamHeight - tickH);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = mm % 10 === 0 ? 1.8 : 1;
+        ctx.stroke();
+
+        if (mm % 10 === 0) {
+          ctx.fillText(mm, tx - 7, beamY + 20);
+        }
+      }
+
+      drawCeramicObject(startX, beamY + beamHeight + 25, objWidthPx);
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.88)';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+
+      ctx.fillRect(jawX, beamY - 8, 95, beamHeight + 16);
+      ctx.strokeRect(jawX, beamY - 8, 95, beamHeight + 16);
+
+      ctx.beginPath();
+      ctx.moveTo(jawX, beamY + beamHeight);
+      ctx.lineTo(jawX + 24, beamY + beamHeight);
+      ctx.lineTo(jawX + 24, beamY + 150);
+      ctx.lineTo(jawX + 18, beamY + 150);
+      ctx.lineTo(jawX, beamY + 180);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(jawX + 12, beamY + 8, 70, 28);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(`${jawPosMm.toFixed(1)}mm`, jawX + 17, beamY + 27);
+    }
+
+    function updateJaw(newMm) {
+      const clamped = Math.max(targetSizeMm, Math.min(100, newMm));
+      jawPosMm = Math.round(clamped * 2) / 2;
+      slider.value = jawPosMm;
+      draw();
+    }
+
+    slider.addEventListener('input', (e) => {
+      updateJaw(parseFloat(e.target.value));
+    });
+
+    function getPointerMm(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const canvasX = (clientX - rect.left) * scaleX;
+      return (canvasX - startX) / scalePxPerMm;
+    }
+
+    canvas.addEventListener('mousedown', (e) => { isDragging = true; updateJaw(getPointerMm(e.clientX)); });
+    window.addEventListener('mousemove', (e) => { if (isDragging) updateJaw(getPointerMm(e.clientX)); });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    canvas.addEventListener('touchstart', (e) => {
+      isDragging = true;
+      updateJaw(getPointerMm(e.touches[0].client
