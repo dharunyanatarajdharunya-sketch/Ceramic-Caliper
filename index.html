@@ -1,11 +1,17 @@
 <!DOCTYPE html>
-<html lang="ta">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ceramic Caliper 2D Game</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
     body {
       background: #0f172a;
       color: #f8fafc;
@@ -16,8 +22,21 @@
       padding: 16px;
       touch-action: none;
     }
-    h1 { font-size: 1.5rem; margin-bottom: 6px; color: #38bdf8; text-align: center; }
-    .subtitle { font-size: 0.9rem; color: #94a3b8; margin-bottom: 14px; text-align: center; }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+      color: #38bdf8;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
     .hud {
       display: flex;
       gap: 20px;
@@ -28,7 +47,11 @@
       border: 1px solid #334155;
       font-weight: bold;
     }
-    .hud span { color: #38bdf8; }
+
+    .hud span {
+      color: #38bdf8;
+    }
+
     canvas {
       background: #1e293b;
       border: 2px solid #38bdf8;
@@ -36,9 +59,10 @@
       width: 100%;
       max-width: 720px;
       height: auto;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
       cursor: ew-resize;
     }
+
     .controls {
       margin-top: 16px;
       display: flex;
@@ -46,21 +70,32 @@
       align-items: center;
       gap: 12px;
       width: 100%;
-      max-width: 500px;
+      max-width: 520px;
     }
+
     .slider-box {
       width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
     }
-    input[type="range"] { flex: 1; accent-color: #38bdf8; height: 8px; }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #38bdf8;
+      height: 8px;
+    }
+
     .input-row {
       display: flex;
       gap: 10px;
       width: 100%;
       justify-content: center;
+      flex-wrap: wrap;
     }
+
     input[type="number"] {
       padding: 10px 14px;
       border-radius: 8px;
@@ -71,6 +106,7 @@
       width: 150px;
       text-align: center;
     }
+
     button {
       padding: 10px 20px;
       border: none;
@@ -82,8 +118,17 @@
       cursor: pointer;
       transition: 0.2s;
     }
-    button:hover { background: #7dd3fc; }
-    button.next-btn { background: #22c55e; color: #052e16; display: none; }
+
+    button:hover {
+      background: #7dd3fc;
+    }
+
+    button.next-btn {
+      background: #22c55e;
+      color: #052e16;
+      display: none;
+    }
+
     .feedback {
       min-height: 24px;
       font-size: 1rem;
@@ -96,7 +141,7 @@
 <body>
 
   <h1>Ceramic Caliper 2D</h1>
-  <p class="subtitle">Caliper-ஐ நகர்த்தி Ceramic பொருளின் சரியான அளவை (mm) கண்டறியவும்</p>
+  <p class="subtitle">Move the caliper jaw to measure the ceramic object in mm</p>
 
   <div class="hud">
     <div>Score: <span id="score">0</span></div>
@@ -113,7 +158,7 @@
     </div>
 
     <div class="input-row">
-      <input type="number" id="guessInput" step="0.5" placeholder="அளவு (mm)" />
+      <input type="number" id="guessInput" step="0.5" placeholder="Size (mm)" />
       <button id="checkBtn">Check</button>
       <button id="nextBtn" class="next-btn">Next Item ➔</button>
     </div>
@@ -136,7 +181,6 @@
     let round = 1;
     let jawPosMm = 65;
     let targetSizeMm = 42.5;
-    let currentShape = 'vase';
     let isDragging = false;
     let roundSolved = false;
 
@@ -146,6 +190,8 @@
       { type: 'tile', name: 'Ceramic Block', color: '#cbd5e1', accent: '#10b981' },
       { type: 'cup', name: 'Ceramic Cup', color: '#f1f5f9', accent: '#ec4899' }
     ];
+
+    let currentShape = shapes[0];
 
     const startX = 140;
     const scalePxPerMm = 4.5;
@@ -157,10 +203,11 @@
       jawPosMm = Math.min(100, targetSizeMm + 25);
       slider.value = jawPosMm;
       guessInput.value = '';
-      feedback.textContent = `பொருள்: ${currentShape.name} - தாடையை (Jaw) பொருள் வரை நகர்த்தவும்!`;
+      feedback.textContent = `Object: ${currentShape.name} - Move the jaw to measure it!`;
       feedback.style.color = '#94a3b8';
       checkBtn.style.display = 'inline-block';
       nextBtn.style.display = 'none';
+      roundEl.textContent = round;
       draw();
     }
 
@@ -177,6 +224,7 @@
         ctx.arc(x + radius, y + height / 2, radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
         ctx.beginPath();
         ctx.arc(x + radius, y + height / 2, radius * 0.4, 0, Math.PI * 2);
         ctx.fillStyle = '#1e293b';
@@ -274,7 +322,7 @@
     }
 
     function updateJaw(newMm) {
-      const clamped = Math.max(targetSizeMm, Math.min(100, newMm));
+      const clamped = Math.max(0, Math.min(100, newMm));
       jawPosMm = Math.round(clamped * 2) / 2;
       slider.value = jawPosMm;
       draw();
@@ -291,10 +339,68 @@
       return (canvasX - startX) / scalePxPerMm;
     }
 
-    canvas.addEventListener('mousedown', (e) => { isDragging = true; updateJaw(getPointerMm(e.clientX)); });
-    window.addEventListener('mousemove', (e) => { if (isDragging) updateJaw(getPointerMm(e.clientX)); });
-    window.addEventListener('mouseup', () => { isDragging = false; });
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      updateJaw(getPointerMm(e.clientX));
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isDragging) updateJaw(getPointerMm(e.clientX));
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
 
     canvas.addEventListener('touchstart', (e) => {
-      isDragging = true;
-      updateJaw(getPointerMm(e.touches[0].client
+      if (e.touches.length > 0) {
+        isDragging = true;
+        updateJaw(getPointerMm(e.touches[0].clientX));
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (isDragging && e.touches.length > 0) {
+        updateJaw(getPointerMm(e.touches[0].clientX));
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      isDragging = false;
+    });
+
+    checkBtn.addEventListener('click', () => {
+      const guess = parseFloat(guessInput.value);
+      if (Number.isNaN(guess)) {
+        feedback.textContent = 'Please enter a measurement in mm!';
+        feedback.style.color = '#f59e0b';
+        return;
+      }
+
+      const diff = Math.abs(guess - targetSizeMm);
+      if (diff <= 0.5) {
+        if (!roundSolved) {
+          score += diff === 0 ? 10 : 5;
+          scoreEl.textContent = score;
+          roundSolved = true;
+        }
+        feedback.textContent = `Correct! Exact size is ${targetSizeMm.toFixed(1)} mm.`;
+        feedback.style.color = '#22c55e';
+        checkBtn.style.display = 'none';
+        nextBtn.style.display = 'inline-block';
+      } else {
+        feedback.textContent = `Not quite! Try again (Your entry: ${guess.toFixed(1)} mm).`;
+        feedback.style.color = '#f87171';
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      round += 1;
+      newRound();
+    });
+
+    newRound();
+  </script>
+</body>
+</html>
+
