@@ -396,9 +396,21 @@ let jawPosMm = 65;
     });
 
     nextBtn.addEventListener('click', () => {
-      round += 1;
-      newRound();
-    });
+  round += 1;
+
+  if (round > 5) {
+    if (level < 4) {
+      level++;
+      round = 1;
+    } else {
+      feedback.textContent = 'Congratulations! All 4 Levels Completed!';
+      nextBtn.style.display = 'none';
+      return;
+    }
+  }
+
+  newRound();
+});
 
     newRound();
   </script>
